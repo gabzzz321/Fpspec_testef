@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon Nexus Pro</title>
+    <style>
+        :root {
+            --gold: #d4af37;
+            --white: #ffffff;
+            --bg-gradient: radial-gradient(circle, #ffffff 0%, #e0e0e0 100%);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gradient);
+            color: #333;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* The Dissolve Animation Setup */
+        .gui-page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.6s ease-in-out, visibility 0.6s;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Main Menu Styling */
+        .dragon-logo {
+            font-size: 120px;
+            color: var(--gold);
+            filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.4));
+            margin-bottom: 20px;
+            animation: float 4s infinite ease-in-out;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 260px;
+        }
+
+        button {
+            background: white;
+            border: 2px solid var(--gold);
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+            background: var(--gold);
+            color: white;
+        }
+
+        /* Spec GUI Styling */
+        .spec-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--gold);
+            padding: 30px;
+            border-radius: 20px;
+            width: 80%;
+            max-width: 350px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .spec-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 15px 0;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            padding-bottom: 5px;
+        }
+
+        .label { color: #888; font-size: 0.85rem; }
+        .val { font-weight: bold; color: #222; }
+
+        /* FPS Floating Bar */
+        #fps-counter {
+            position: fixed;
+            top: 20px;
+            background: rgba(0,0,0,0.8);
+            color: var(--gold);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-family: monospace;
+            display: none;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            font-size: 0.7rem;
+            color: #999;
+            text-align: center;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu-page" class="gui-page active">
+        <div class="dragon-logo">🐉</div>
+        <div class="btn-group">
+            <button onclick="toggleFPS()">FPS Tester</button>
+            <button onclick="showPage('spec-page')">Specs</button>
+        </div>
+        <div class="footer">#made by gabzitself.</div>
+    </div>
+
+    <div id="spec-page" class="gui-page">
+        <div class="spec-card">
+            <h2 style="color:var(--gold); margin-top:0; text-align:center;">SYSTEM INFO</h2>
+            
+            <div class="spec-row">
+                <span class="label">Device:</span>
+                <span id="device-name" class="val">Detecting...</span>
+            </div>
+            <div class="spec-row">
+                <span class="label">OS:</span>
+                <span class="val">Android</span>
+            </div>
+            <div class="spec-row">
+                <span class="label">Core:</span>
+                <span class="val" style="color:var(--gold)">Gemini 3 Flash</span>
+            </div>
+            <div class="spec-row">
+                <span class="label">Threads:</span>
+                <span id="threads" class="val">...</span>
+            </div>
+
+            <button onclick="showPage('menu-page')" style="width:100%; margin-top:20px; border-color:#ccc; font-size:0.7rem;">Back to Menu</button>
+        </div>
+        <div class="footer">#made by gabzitself.</div>
+    </div>
+
+    <div id="fps-counter">FPS: <span id="fps-val">0</span></div>
+
+<script>
+    // NAVIGATION LOGIC (Dissolve Animation)
+    function showPage(pageId) {
+        document.querySelectorAll('.gui-page').forEach(page => {
+            page.classList.remove('active');
+        });
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    // SPEC DETECTION
+    async function fetchSpecs() {
+        let model = "Android Smartphone";
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+            const hints = await navigator.userAgentData.getHighEntropyValues(['model']);
+            if (hints.model) model = hints.model;
+        }
+        document.getElementById('device-name').innerText = model;
+        document.getElementById('threads').innerText = navigator.hardwareConcurrency || "N/A";
+    }
+    fetchSpecs();
+
+    // FPS LOGIC
+    let fpsEnabled = false;
+    let frameCount = 0;
+    let lastUpdate = performance.now();
+    
+    function runFPS() {
+        if(!fpsEnabled) return;
+        frameCount++;
+        let now = performance.now();
+        if (now >= lastUpdate + 1000) {
+            document.getElementById('fps-val').innerText = frameCount;
+            frameCount = 0;
+            lastUpdate = now;
+        }
+        requestAnimationFrame(runFPS);
+    }
+
+    function toggleFPS() {
+        fpsEnabled = !fpsEnabled;
+        const bar = document.getElementById('fps-counter');
+        bar.style.display = fpsEnabled ? 'block' : 'none';
+        if(fpsEnabled) runFPS();
+    }
+</script>
+
+</body>
+</html>
